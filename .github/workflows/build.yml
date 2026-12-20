@@ -1,0 +1,125 @@
+# Builds the Linux and Mac apps for a Solara release and attaches them to it.
+# Runs here because builds on a public repository don't use up build minutes.
+# Every step writes to a file that is never published; this log only says what started and how it ended.
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, like 1.2.3
+        required: true
+permissions:
+  contents: write
+concurrency: build-${{ inputs.version }}
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get the source
+        env:
+          KEY: ${{ secrets.SOLARA_SOURCE_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          ssh-keyscan -q github.com > ~/.ssh/known_hosts 2>/dev/null
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/id' git clone -q --depth 1 --branch "v${{ inputs.version }}" git@github.com:glitchthekillah/zenith-solara.git src > /dev/null 2>&1 || { echo "Failed"; exit 1; }
+          rm -f ~/.ssh/id
+          echo "Done"
+      - name: Build tools
+        run: |
+          q() { "$@" >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }; }
+          q sudo apt-get update -qq
+          q sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev libnotify-dev libayatana-appindicator3-dev libsecret-1-dev libkeybinder-3.0-dev libfuse2 file
+          q sudo gem install --no-document fpm -q
+          echo "Done"
+      - name: Flutter
+        run: |
+          q() { "$@" >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }; }
+          q git clone -q --depth 1 -b stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "Done"
+      - name: Build
+        working-directory: src/app
+        run: |
+          q() { "$@" >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }; }
+          q flutter pub get
+          q flutter build linux --release
+          echo "Done"
+      - name: Package
+        working-directory: src
+        run: |
+          q() { "$@" >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }; }
+          (
+          set -e
+          v=$(grep -m1 '^version:' app/pubspec.yaml | sed 's/version: //; s/+.*//')
+          b=app/build/linux/x64/release/bundle
+          mkdir -p out && tar -czf "out/Solara-$v-linux.tar.gz" -C $b .
+          icon=app/web/icons/Icon-512.png
+          printf '[Desktop Entry]\nType=Application\nName=Solara\nComment=Movies, shows, music and books from all your servers\nExec=solara\nIcon=solara\nCategories=AudioVideo;Video;Player;\nTerminal=false\n' > solara.desktop
+          # AppImage: the app plus every library it needs that a distro might not have
+          sudo apt-get install -y -qq libfuse2 file
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage appimagetool-x86_64.AppImage
+          mkdir -p AppDir/usr/lib/solara && cp -r $b/. AppDir/usr/lib/solara/
+          cp $icon AppDir/solara.png && cp solara.desktop AppDir/solara.desktop
+          mkdir -p AppDir/usr/share/icons/hicolor/512x512/apps && cp $icon AppDir/usr/share/icons/hicolor/512x512/apps/solara.png
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --executable AppDir/usr/lib/solara/solara $(for f in AppDir/usr/lib/solara/lib/*.so; do echo --library $f; done) --desktop-file solara.desktop --icon-file AppDir/solara.png
+          # The Flutter folder needs its own lib/ and data/ next to the binary, so start it from there
+          rm -f AppDir/AppRun AppDir/usr/bin/solara
+          printf '#!/bin/sh\nhere="$(dirname "$(readlink -f "$0")")"\nexport LD_LIBRARY_PATH="$here/usr/lib:$here/usr/lib/solara/lib:$LD_LIBRARY_PATH"\nexec "$here/usr/lib/solara/solara" "$@"\n' > AppDir/AppRun && chmod +x AppDir/AppRun
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir "out/Solara-$v-x86_64.AppImage"
+          # .deb and .rpm: installed under /opt/solara with a menu entry; the video library comes from the distro
+          sudo gem install --no-document fpm -q
+          mkdir -p pkg/opt/solara pkg/usr/share/applications pkg/usr/share/icons/hicolor/512x512/apps pkg/usr/bin
+          cp -r $b/. pkg/opt/solara/ && cp solara.desktop pkg/usr/share/applications/solara.desktop && cp $icon pkg/usr/share/icons/hicolor/512x512/apps/solara.png
+          ln -s /opt/solara/solara pkg/usr/bin/solara
+          fpm -s dir -t deb -n solara -v $v -C pkg --description "Zenith Solara" --maintainer "glitchthekillah" -d 'libmpv2 | libmpv1' -d 'libgtk-3-0t64 | libgtk-3-0' -p "out/Solara-$v-linux.deb" .
+          fpm -s dir -t rpm -n solara -v $v -C pkg --description "Zenith Solara" --maintainer "glitchthekillah" -d 'libmpv.so.2()(64bit)' -d 'libgtk-3.so.0()(64bit)' --rpm-os linux -p "out/Solara-$v-linux.rpm" .
+          ) >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }
+          echo "Done"
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "v${{ inputs.version }}" src/out/* --repo "$GITHUB_REPOSITORY" --clobber > /dev/null 2>&1 || { echo "Failed"; exit 1; }
+          echo "Done"
+  macos:
+    runs-on: macos-15-intel
+    steps:
+      - name: Get the source
+        env:
+          KEY: ${{ secrets.SOLARA_SOURCE_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          ssh-keyscan -q github.com > ~/.ssh/known_hosts 2>/dev/null
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/id' git clone -q --depth 1 --branch "v${{ inputs.version }}" git@github.com:glitchthekillah/zenith-solara.git src > /dev/null 2>&1 || { echo "Failed"; exit 1; }
+          rm -f ~/.ssh/id
+          echo "Done"
+      - name: Flutter
+        run: |
+          q() { "$@" >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }; }
+          q git clone -q --depth 1 -b stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "Done"
+      - name: Build
+        working-directory: src/app
+        run: |
+          q() { "$@" >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }; }
+          q flutter pub get
+          q flutter build macos --release
+          echo "Done"
+      - name: Package
+        working-directory: src
+        run: |
+          q() { "$@" >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }; }
+          (
+          set -e
+          v=$(grep -m1 '^version:' app/pubspec.yaml | sed 's/version: //; s/+.*//')
+          mkdir -p out && ditto -c -k --keepParent app/build/macos/Build/Products/Release/Solara.app "out/Solara-$v-macos.zip"
+          ) >> "$RUNNER_TEMP/build.log" 2>&1 || { echo "Failed"; exit 1; }
+          echo "Done"
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "v${{ inputs.version }}" src/out/* --repo "$GITHUB_REPOSITORY" --clobber > /dev/null 2>&1 || { echo "Failed"; exit 1; }
+          echo "Done"
