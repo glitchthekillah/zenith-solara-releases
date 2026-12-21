@@ -1,7 +1,45 @@
 ﻿# Zenith Solara
 
-Downloads for Zenith Solara: the Solara app (Windows, Android, Linux) and the Solara server.
+Solara is a media server and a set of apps for watching, listening and reading from it. The apps also play from Jellyfin, Kavita and Emby servers, request through Umbra or Seerr, and keep everything signed in through your Zenith account.
 
-The apps and the server check this page for new versions and update themselves.
+Get the newest version from **[Releases](https://github.com/glitchthekillah/zenith-solara-releases/releases/latest)**. Once installed, the apps and the server update themselves.
 
-Source code is not published here. Copyright glitchthekillah. All rights reserved.
+## Which file do I need?
+
+| Device | File |
+| --- | --- |
+| Windows | `Solara-…-windows-setup.exe` (installs Solara). The `-windows.zip` runs without installing. |
+| Android phone or tablet | `Solara-…-android.apk` |
+| Android TV, Google TV, Fire TV | `Solara-…-android.apk` (the same file; see below) |
+| Linux | `-x86_64.AppImage` works on almost any distro. Debian and Ubuntu can use the `.deb`, Fedora and openSUSE the `.rpm`. |
+| Mac | `-mac.zip` |
+| Your own server | The Solara server runs in Docker. See *Running the server* below. |
+
+## Installing
+
+**Windows.** Run the setup file. If Windows SmartScreen shows "Windows protected your PC", choose *More info*, then *Run anyway*.
+
+**Android.** Open the `.apk` on your phone. If it asks, allow your browser or file app to install apps, then tap *Install*.
+
+**Linux.** AppImage: make it runnable (right-click, Properties, *Allow executing*) and open it. Or install the `.deb` or `.rpm` with your software installer.
+
+**Mac.** Unzip, then drag Solara into Applications. The first time, right-click it and choose *Open*.
+
+## Installing on a TV
+
+TVs don't have a normal web browser, so Solara goes on with a small free app called **Downloader**.
+
+1. On the TV, open the Play Store (or the Amazon Appstore on a Fire TV), search for **Downloader** by AFTVnews, and install it.
+2. Let Downloader install apps: on Android TV and Google TV, *Settings, Apps, Security and restrictions, Unknown sources*, then turn on Downloader. On a Fire TV, *Settings, My Fire TV, Developer options, Install unknown apps*, then turn on Downloader.
+3. Open Downloader, type **zenithapp.dev/tv** in the address box and press *Go*. It always fetches the newest Solara.
+4. Choose *Install* when asked. Solara appears with your other apps, and updates itself from then on.
+
+Sign in with your Zenith account on the TV (it shows a code you approve from your phone), and every server you've saved to your account is there.
+
+## Running the server
+
+The server is a Docker image, `ghcr.io/glitchthekillah/zenith-solara`. In the server's admin page you can update it with one click when a new version is out.
+
+## About
+
+Solara is written from scratch. Copyright glitchthekillah. All rights reserved; the source code is not published here.
