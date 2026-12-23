@@ -1,6 +1,12 @@
-﻿# Zenith Solara
+<p align="center"><img src="docs/images/logo.png" width="110" alt=""></p>
+
+# Zenith Solara
 
 Solara is a media server and a set of apps for watching, listening and reading from it. The apps also play from Jellyfin, Kavita and Emby servers, request through Umbra or Seerr, and keep everything signed in through your Zenith account.
+
+<p align="center"><img src="docs/images/home.jpg" alt="Solara's home screen, with the sun above a featured film" width="100%"></p>
+
+<p align="center"><img src="docs/images/movies.jpg" alt="The movie library" width="49%"> <img src="docs/images/title.jpg" alt="A title page" width="49%"></p>
 
 Get the newest version from **[Releases](https://github.com/glitchthekillah/zenith-solara-releases/releases/latest)**. Once installed, the apps and the server update themselves.
 
