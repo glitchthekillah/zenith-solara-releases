@@ -48,4 +48,8 @@ The server is a Docker image, `ghcr.io/glitchthekillah/zenith-solara`. In the se
 
 ## About
 
+## Credits
+
+Created by glitch: idea, features, design direction and technical direction, including choosing Flutter over Tauri for the apps. Code written with Claude, an AI by Anthropic.
+
 Solara is written from scratch. Copyright glitchthekillah. All rights reserved; the source code is not published here.
