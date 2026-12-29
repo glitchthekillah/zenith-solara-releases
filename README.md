@@ -18,7 +18,7 @@ Get the newest version from **[Releases](https://github.com/glitchthekillah/zeni
 | Android phone or tablet | `Solara-…-android.apk` |
 | Android TV, Google TV, Fire TV | `Solara-…-android.apk` (the same file; see below) |
 | Linux | `-x86_64.AppImage` works on almost any distro. Debian and Ubuntu can use the `.deb`, Fedora and openSUSE the `.rpm`. |
-| Mac | `-mac.zip` |
+| Mac | `-macos.zip` |
 | Your own server | The Solara server runs in Docker. See *Running the server* below. |
 
 ## Installing
@@ -51,5 +51,7 @@ The server is a Docker image, `ghcr.io/glitchthekillah/zenith-solara`. In the se
 ## Credits
 
 Created by glitch: idea, features, design direction and technical direction, including choosing Flutter over Tauri for the apps. Code written with Claude, an AI by Anthropic.
+
+Pictures: demo library. Films and stills from the Blender Foundation open movies, CC BY (studio.blender.org), cropped and regraded: Sintel, Charge, Singularity, Tears of Steel, Coffee Run, Wing It!, Big Buck Bunny. Other titles are made up. The sun: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams. NASA does not endorse Solara.
 
 Solara is written from scratch. Copyright glitchthekillah. All rights reserved; the source code is not published here.
