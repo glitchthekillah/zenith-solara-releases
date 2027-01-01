@@ -8,7 +8,7 @@ Solara is a media server and a set of apps for watching, listening and reading f
 
 <p align="center"><img src="docs/images/movies.jpg" alt="The movie library" width="49%"> <img src="docs/images/title.jpg" alt="A title page" width="49%"></p>
 
-Get the newest version from **[Releases](https://github.com/glitchthekillah/zenith-solara-releases/releases/latest)**. Once installed, the apps and the server update themselves.
+Get the newest version from **[Releases](https://github.com/glitchthekillah/zenith-solara-releases/releases/latest)**. Once installed, the apps update themselves.
 
 ## Which file do I need?
 
@@ -44,7 +44,17 @@ Sign in with your Zenith account on the TV (it shows a code you approve from you
 
 ## Running the server
 
-The server is a Docker image, `ghcr.io/glitchthekillah/zenith-solara`. In the server's admin page you can update it with one click when a new version is out.
+The server is a Docker image, `ghcr.io/glitchthekillah/zenith-solara`. A ready compose file is on [solara.zenithapp.dev](https://solara.zenithapp.dev/#host).
+
+To update it, run `docker compose pull`, then `docker compose up -d`. The admin page tells you when a new version is out.
+
+**One-click updates are optional.** They need the Docker socket, which gives Solara control of Docker on your machine, so they're off until you switch them on. Add this under `volumes` and run `docker compose up -d`:
+
+```yaml
+      - /var/run/docker.sock:/var/run/docker.sock
+```
+
+Solara then updates from its admin page with one click, and goes back to the old version if the new one doesn't start.
 
 ## About
 
